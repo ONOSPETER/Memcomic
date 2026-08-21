@@ -1,0 +1,1 @@
+- [MemWal SDK bundling](memwal-sdk-bundling.md) — the relayer SDK still needs its official Sui and Seal peer packages present for esbuild.

@@ -1,45 +1,45 @@
-# [Project name]
+# MemComic
 
-_Replace the heading above with the project's name, and this line with one sentence describing what this app does for users._
+Mobile-first comic canon tooling that uses Walrus Memory to preserve character
+and scene continuity.
 
 ## Run & Operate
 
-- `pnpm --filter @workspace/api-server run dev` — run the API server (port 5000)
+- `pnpm --filter @workspace/api-server run dev` — run the API server
+- `pnpm --filter @workspace/memcomic run dev` — run the mobile-first web app
 - `pnpm run typecheck` — full typecheck across all packages
 - `pnpm run build` — typecheck + build all packages
 - `pnpm --filter @workspace/api-spec run codegen` — regenerate API hooks and Zod schemas from the OpenAPI spec
-- `pnpm --filter @workspace/db run push` — push DB schema changes (dev only)
-- Required env: `DATABASE_URL` — Postgres connection string
+- Required server secrets: `MEMWAL_ACCOUNT_ID`, `MEMWAL_PRIVATE_KEY`
 
 ## Stack
 
 - pnpm workspaces, Node.js 24, TypeScript 5.9
-- API: Express 5
-- DB: PostgreSQL + Drizzle ORM
-- Validation: Zod (`zod/v4`), `drizzle-zod`
-- API codegen: Orval (from OpenAPI spec)
-- Build: esbuild (CJS bundle)
+- API: Express 5 with the official `@mysten-incubation/memwal` SDK
+- Frontend: React, Vite, TypeScript, React Query, Wouter
+- API contract: OpenAPI + Orval-generated React hooks and Zod schemas
 
 ## Where things live
 
-_Populate as you build — short repo map plus pointers to the source-of-truth file for DB schema, API contracts, theme files, etc._
+- `artifacts/memcomic/src/` — mobile-first React UI and route screens
+- `artifacts/api-server/src/memwal/` — server-only MemWal client and service
+- `artifacts/api-server/src/routes/memcomic.ts` — canon, scene, continuity, and activity API
+- `lib/api-spec/openapi.yaml` — API source of truth
+- `prompts/` and `docs/` — evolved prompt, architecture, evidence, and demo guide
 
 ## Architecture decisions
 
-_Populate as you build — non-obvious choices a reader couldn't infer from the code (3-5 bullets)._
+- MemWal is the only durable canon store; no localStorage or mock database is used.
+- State changes append a new memory with effective-scene and supersedes metadata.
+- The activity feed is explicitly process-local observation, not durable history.
 
 ## Product
 
-_Describe the high-level user-facing capabilities of this app once they exist._
-
-## User preferences
-
-_Populate as you build — explicit user instructions worth remembering across sessions._
+Create character canon, recall it across sessions, generate canon-aware scenes,
+version state changes, and inspect continuity evidence.
 
 ## Gotchas
 
-_Populate as you build — sharp edges, "always run X before Y" rules._
-
-## Pointers
-
-- See the `pnpm-workspace` skill for workspace structure, TypeScript setup, and package details
+- MemWal credentials must remain server-only.
+- A successful MemWal response is the only source for operation status, blob IDs,
+  distances, and health claims.

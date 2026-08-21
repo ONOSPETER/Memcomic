@@ -10,6 +10,12 @@ servers:
 tags:
   - name: health
     description: Health operations
+  - name: canon
+    description: Character canon and memory operations
+  - name: scenes
+    description: Scene generation and continuity
+  - name: demo
+    description: Contest demo and activity
 paths:
   /healthz:
     get:
@@ -24,6 +30,124 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+  /memwal/status:
+    get:
+      operationId: memwalStatus
+      tags: [health]
+      summary: Report actual MemWal configuration and health
+      responses:
+        "200":
+          description: MemWal status
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MemWalStatus"
+  /canon:
+    post:
+      operationId: createCharacter
+      tags: [canon]
+      summary: Store a character canon profile in MemWal
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CharacterInput"
+      responses:
+        "201":
+          description: Stored canon
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MemoryOperation"
+        "503":
+          description: MemWal unavailable or unconfigured
+  /canon/recall:
+    post:
+      operationId: recallCanon
+      tags: [canon]
+      summary: Recall current and historical canon from MemWal
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RecallInput"
+      responses:
+        "200":
+          description: Recalled canon
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RecallResult"
+  /canon/update:
+    post:
+      operationId: updateCharacterState
+      tags: [canon]
+      summary: Store a non-destructive superseding state update
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StateUpdateInput"
+      responses:
+        "201":
+          description: Stored state update
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MemoryOperation"
+  /scenes/generate:
+    post:
+      operationId: generateScene
+      tags: [scenes]
+      summary: Recall canon and compose a scene draft
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SceneInput"
+      responses:
+        "200":
+          description: Scene draft with memory context
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SceneResult"
+  /continuity/check:
+    post:
+      operationId: checkContinuity
+      tags: [scenes]
+      summary: Compare a scene against recalled canon
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ContinuityInput"
+      responses:
+        "200":
+          description: Continuity report
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContinuityReport"
+  /activity:
+    get:
+      operationId: listMemoryActivity
+      tags: [demo]
+      summary: List MemWal operations observed by this server
+      responses:
+        "200":
+          description: Activity events
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ActivityEvent"
 components:
   schemas:
     HealthStatus:
@@ -33,4 +157,128 @@ components:
           type: string
       required:
         - status
+    MemWalStatus:
+      type: object
+      required: [configured, healthy, serverUrl, namespace]
+      properties:
+        configured: { type: boolean }
+        healthy: { type: boolean }
+        serverUrl: { type: string }
+        namespace: { type: string }
+        message: { type: string }
+    CharacterInput:
+      type: object
+      required: [name, profile]
+      properties:
+        name: { type: string, minLength: 1 }
+        profile: { type: string, minLength: 1 }
+        story: { type: string }
+        scene: { type: number, minimum: 1 }
+    RecallInput:
+      type: object
+      required: [query]
+      properties:
+        query: { type: string, minLength: 1 }
+        story: { type: string }
+        character: { type: string }
+        limit: { type: number, minimum: 1, maximum: 20 }
+    StateUpdateInput:
+      type: object
+      required: [character, update, effectiveScene]
+      properties:
+        character: { type: string, minLength: 1 }
+        update: { type: string, minLength: 1 }
+        effectiveScene: { type: number, minimum: 1 }
+        story: { type: string }
+        supersedes: { type: string }
+    SceneInput:
+      type: object
+      required: [scene, title, prompt]
+      properties:
+        scene: { type: number, minimum: 1 }
+        title: { type: string, minLength: 1 }
+        prompt: { type: string, minLength: 1 }
+        characters:
+          type: array
+          items: { type: string }
+        story: { type: string }
+    ContinuityInput:
+      type: object
+      required: [sceneText, query]
+      properties:
+        sceneText: { type: string, minLength: 1 }
+        query: { type: string, minLength: 1 }
+        story: { type: string }
+    MemoryHit:
+      type: object
+      required: [text]
+      properties:
+        text: { type: string }
+        blobId: { type: string }
+        distance: { type: number }
+        historical: { type: boolean }
+    RecallResult:
+      type: object
+      required: [query, hits, current, historical, source]
+      properties:
+        query: { type: string }
+        hits:
+          type: array
+          items: { $ref: "#/components/schemas/MemoryHit" }
+        current:
+          type: array
+          items: { $ref: "#/components/schemas/MemoryHit" }
+        historical:
+          type: array
+          items: { $ref: "#/components/schemas/MemoryHit" }
+        source: { type: string }
+    MemoryOperation:
+      type: object
+      required: [ok, operation, text, source]
+      properties:
+        ok: { type: boolean }
+        operation: { type: string }
+        text: { type: string }
+        blobId: { type: string }
+        source: { type: string }
+    SceneResult:
+      type: object
+      required: [scene, title, description, context, source]
+      properties:
+        scene: { type: number }
+        title: { type: string }
+        description: { type: string }
+        context:
+          type: array
+          items: { $ref: "#/components/schemas/MemoryHit" }
+        source: { type: string }
+    ContinuityIssue:
+      type: object
+      required: [kind, severity, detail]
+      properties:
+        kind: { type: string }
+        severity: { type: string }
+        detail: { type: string }
+        evidence: { type: string }
+    ContinuityReport:
+      type: object
+      required: [status, issues, canon, source]
+      properties:
+        status: { type: string }
+        issues:
+          type: array
+          items: { $ref: "#/components/schemas/ContinuityIssue" }
+        canon:
+          type: array
+          items: { $ref: "#/components/schemas/MemoryHit" }
+        source: { type: string }
+    ActivityEvent:
+      type: object
+      required: [id, type, at, status, detail]
+      properties:
+        id: { type: string }
+        type: { type: string }
+        at: { type: string }
+        status: { type: string }
+        detail: { type: string }
 

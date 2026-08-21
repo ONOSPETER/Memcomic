@@ -1,0 +1,28 @@
+kind = "web"
+previewPath = "/"
+title = "MemComic"
+description = "A mobile-first comic canon workspace that uses Walrus Memory to preserve character identity, story state, and continuity across scenes and sessions."
+version = "1.0.0"
+id = "artifacts/memcomic"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 24894
+
+[services.development]
+run = "pnpm --filter @workspace/memcomic run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/memcomic", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/memcomic/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "24894"
+BASE_PATH = "/"
