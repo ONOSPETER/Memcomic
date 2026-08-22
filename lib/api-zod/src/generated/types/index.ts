@@ -18,6 +18,7 @@ export * from './memWalStatus';
 export * from './recallInput';
 export * from './recallResult';
 export * from './sceneImageInput';
+export * from './sceneImageInputProvider';
 export * from './sceneImageResult';
 export * from './sceneInput';
 export * from './sceneResult';

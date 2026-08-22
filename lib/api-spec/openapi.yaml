@@ -276,6 +276,8 @@ components:
       required: [imagePrompt]
       properties:
         imagePrompt: { type: string, minLength: 1 }
+        provider: { type: string, enum: [auto, pollinations, gemini, huggingface, fal] }
+        model: { type: string }
     SceneImageResult:
       type: object
       required: [imageData, mimeType, source]
@@ -283,6 +285,8 @@ components:
         imageData: { type: string }
         mimeType: { type: string }
         source: { type: string }
+        provider: { type: string }
+        model: { type: string }
     ContinuityIssue:
       type: object
       required: [kind, severity, detail]

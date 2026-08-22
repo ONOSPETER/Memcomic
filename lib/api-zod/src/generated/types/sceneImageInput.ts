@@ -5,8 +5,11 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { SceneImageInputProvider } from './sceneImageInputProvider';
 
 export interface SceneImageInput {
   /** @minLength 1 */
   imagePrompt: string;
+  provider?: SceneImageInputProvider;
+  model?: string;
 }

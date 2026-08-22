@@ -101,15 +101,30 @@ export interface SceneResult {
   source: string;
 }
 
+export type SceneImageInputProvider = typeof SceneImageInputProvider[keyof typeof SceneImageInputProvider];
+
+
+export const SceneImageInputProvider = {
+  auto: 'auto',
+  pollinations: 'pollinations',
+  gemini: 'gemini',
+  huggingface: 'huggingface',
+  fal: 'fal',
+} as const;
+
 export interface SceneImageInput {
   /** @minLength 1 */
   imagePrompt: string;
+  provider?: SceneImageInputProvider;
+  model?: string;
 }
 
 export interface SceneImageResult {
   imageData: string;
   mimeType: string;
   source: string;
+  provider?: string;
+  model?: string;
 }
 
 export interface ContinuityIssue {

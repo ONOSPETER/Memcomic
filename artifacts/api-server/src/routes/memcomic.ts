@@ -30,6 +30,73 @@ function geminiError(error: unknown) {
   return message || "Gemini could not generate an image.";
 }
 
+type ImageProvider = "auto" | "pollinations" | "gemini" | "huggingface" | "fal";
+
+async function imageFromPollinations(prompt: string, model: "gpt-image-2" | "dreamshaper") {
+  const encoded = encodeURIComponent(prompt);
+  const urls = [
+    `https://image.pollinations.ai/prompt/${encoded}?model=${model}&width=1024&height=1024&nologo=true`,
+    `https://gen.pollinations.ai/image/${encoded}?model=${model}&width=1024&height=1024&nologo=true`,
+  ];
+  for (const url of urls) {
+    const response = await fetch(url);
+    if (response.ok) {
+      const mimeType = response.headers.get("content-type") || "image/png";
+      return { imageData: Buffer.from(await response.arrayBuffer()).toString("base64"), mimeType, provider: "Pollinations", model };
+    }
+  }
+  throw new Error("Pollinations did not return an image.");
+}
+
+async function imageFromGemini(prompt: string) {
+  const apiKey = process.env.GEMINI_API_KEY;
+  if (!apiKey) throw new Error("Gemini is not configured.");
+  const ai = new GoogleGenAI({ apiKey });
+  const response = await ai.models.generateContent({
+    model: "gemini-2.5-flash-image",
+    contents: prompt,
+    config: { responseModalities: ["IMAGE"] },
+  });
+  const part = response.candidates?.[0]?.content?.parts?.find((candidate) => candidate.inlineData?.data);
+  if (!part?.inlineData?.data) throw new Error("Gemini returned no image.");
+  return { imageData: part.inlineData.data, mimeType: part.inlineData.mimeType || "image/png", provider: "Gemini", model: "gemini-2.5-flash-image" };
+}
+
+async function imageFromHuggingFace(prompt: string, model: "FLUX.1-dev" | "Stable Diffusion XL" | "Hyper-SD") {
+  const token = process.env.HUGGINGFACE_API_KEY;
+  if (!token) throw new Error("Hugging Face is not configured.");
+  const modelId = model === "FLUX.1-dev"
+    ? "black-forest-labs/FLUX.1-dev"
+    : model === "Stable Diffusion XL"
+      ? "stabilityai/stable-diffusion-xl-base-1.0"
+      : "ByteDance/Hyper-SD";
+  const response = await fetch(`https://api-inference.huggingface.co/models/${modelId}`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ inputs: prompt }),
+  });
+  if (!response.ok) throw new Error(`Hugging Face request failed (${response.status}).`);
+  return { imageData: Buffer.from(await response.arrayBuffer()).toString("base64"), mimeType: response.headers.get("content-type") || "image/png", provider: "Hugging Face", model };
+}
+
+async function imageFromFal(prompt: string, model: "flux/schnell" | "recraft") {
+  const token = process.env.FAL_KEY;
+  if (!token) throw new Error("fal.ai is not configured.");
+  const endpoint = model === "recraft" ? "fal-ai/recraft-v3" : "fal-ai/fast-sdxl";
+  const response = await fetch(`https://fal.run/${endpoint}`, {
+    method: "POST",
+    headers: { Authorization: `Key ${token}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ prompt, image_size: "square_hd", num_images: 1 }),
+  });
+  if (!response.ok) throw new Error(`fal.ai request failed (${response.status}).`);
+  const data = await response.json() as { images?: Array<{ url?: string }> };
+  const imageUrl = data.images?.[0]?.url;
+  if (!imageUrl) throw new Error("fal.ai returned no image.");
+  const image = await fetch(imageUrl);
+  if (!image.ok) throw new Error("fal.ai image download failed.");
+  return { imageData: Buffer.from(await image.arrayBuffer()).toString("base64"), mimeType: image.headers.get("content-type") || "image/png", provider: "fal.ai", model };
+}
+
 function partitionCanon(hits: Awaited<ReturnType<typeof recall>>) {
   const effectiveScenes = hits
     .map((hit) => Number(hit.text.match(/effective from scene (\d+)/i)?.[1] ?? 0))
@@ -130,24 +197,34 @@ router.post("/scenes/generate", async (req, res) => {
 router.post("/scenes/image", async (req, res) => {
   const imagePrompt = typeof req.body?.imagePrompt === "string" ? req.body.imagePrompt.trim() : "";
   if (!imagePrompt) return res.status(400).json({ error: "imagePrompt is required" });
-  const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey) return res.status(503).json({ error: "Gemini image generation is not configured." });
+  const provider = (req.body?.provider || "auto") as ImageProvider;
+  const model = typeof req.body?.model === "string" ? req.body.model : undefined;
   try {
-    const ai = new GoogleGenAI({ apiKey });
-    const response = await ai.models.generateContent({
-      model: "gemini-2.5-flash-image",
-      contents: imagePrompt,
-      config: { responseModalities: ["IMAGE"] },
-    });
-    const part = response.candidates?.[0]?.content?.parts?.find((candidate) => candidate.inlineData?.data);
-    if (!part?.inlineData?.data) {
-      return res.status(502).json({ error: "Gemini returned no image for this prompt." });
+    const providers: Array<() => Promise<{ imageData: string; mimeType: string; provider: string; model: string }>> = provider === "pollinations"
+      ? [() => imageFromPollinations(imagePrompt, model === "dreamshaper" ? "dreamshaper" : "gpt-image-2")]
+      : provider === "gemini"
+        ? [() => imageFromGemini(imagePrompt)]
+        : provider === "huggingface"
+          ? [() => imageFromHuggingFace(imagePrompt, model === "Stable Diffusion XL" ? "Stable Diffusion XL" : model === "Hyper-SD" ? "Hyper-SD" : "FLUX.1-dev")]
+          : provider === "fal"
+            ? [() => imageFromFal(imagePrompt, model === "recraft" ? "recraft" : "flux/schnell")]
+            : [
+              () => imageFromPollinations(imagePrompt, "gpt-image-2"),
+              () => imageFromPollinations(imagePrompt, "dreamshaper"),
+              ...(process.env.GEMINI_API_KEY ? [() => imageFromGemini(imagePrompt)] : []),
+              ...(process.env.HUGGINGFACE_API_KEY ? [() => imageFromHuggingFace(imagePrompt, "FLUX.1-dev")] : []),
+              ...(process.env.FAL_KEY ? [() => imageFromFal(imagePrompt, "flux/schnell")] : []),
+            ];
+    let lastError: unknown;
+    for (const attempt of providers) {
+      try {
+        const result = await attempt();
+        return res.json({ ...result, source: result.provider });
+      } catch (error) {
+        lastError = error;
+      }
     }
-    return res.json({
-      imageData: part.inlineData.data,
-      mimeType: part.inlineData.mimeType || "image/png",
-      source: "Gemini",
-    });
+    throw lastError || new Error("No image provider is available.");
   } catch (error) {
     return res.status(502).json({ error: geminiError(error) });
   }

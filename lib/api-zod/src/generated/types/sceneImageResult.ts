@@ -10,4 +10,6 @@ export interface SceneImageResult {
   imageData: string;
   mimeType: string;
   source: string;
+  provider?: string;
+  model?: string;
 }

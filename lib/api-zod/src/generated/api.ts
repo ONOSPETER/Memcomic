@@ -155,13 +155,17 @@ export const GenerateSceneResponse = zod.object({
 
 
 export const GenerateSceneImageBody = zod.object({
-  "imagePrompt": zod.string().min(1)
+  "imagePrompt": zod.string().min(1),
+  "provider": zod.enum(['auto', 'pollinations', 'gemini', 'huggingface', 'fal']).optional(),
+  "model": zod.string().optional()
 })
 
 export const GenerateSceneImageResponse = zod.object({
   "imageData": zod.string(),
   "mimeType": zod.string(),
-  "source": zod.string()
+  "source": zod.string(),
+  "provider": zod.string().optional(),
+  "model": zod.string().optional()
 })
 
 
