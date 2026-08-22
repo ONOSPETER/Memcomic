@@ -96,6 +96,7 @@ export interface SceneResult {
   scene: number;
   title: string;
   description: string;
+  imagePrompt: string;
   context: MemoryHit[];
   source: string;
 }

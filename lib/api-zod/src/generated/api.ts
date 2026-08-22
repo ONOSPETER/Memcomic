@@ -137,6 +137,7 @@ export const GenerateSceneResponse = zod.object({
   "scene": zod.number(),
   "title": zod.string(),
   "description": zod.string(),
+  "imagePrompt": zod.string(),
   "context": zod.array(zod.object({
   "text": zod.string(),
   "blobId": zod.string().optional(),

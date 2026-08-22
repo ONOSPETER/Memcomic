@@ -93,10 +93,23 @@ router.post("/scenes/generate", async (req, res) => {
     const query = `${story} ${characters.join(" ")} ${prompt}`;
     const context = await recall(query, 8);
     const canonLines = context.map((hit) => `- ${hit.text}`).join("\n");
+    const characterNames = characters.length ? characters.join(", ") : "the recalled characters";
+    const imagePrompt = [
+      `Create a cinematic comic panel for scene ${scene}, "${title}".`,
+      `Characters: ${characterNames}.`,
+      `Action and emotional beat: ${prompt}.`,
+      "Preserve every recalled character detail exactly: appearance, hair, clothing, signature objects, abilities, relationships, and current state.",
+      "Use a clear foreground, middle ground, and background; expressive faces and readable poses; consistent proportions; intentional lighting; detailed environment; no extra characters or invented accessories.",
+      canonLines
+        ? `Persistent canon from Walrus Memory:\n${canonLines}`
+        : "No matching canon was returned from Walrus Memory. Do not invent character history; ask the writer to add canon first.",
+      "Output a polished single comic panel with space for dialogue lettering, strong visual storytelling, and continuity with prior scenes.",
+    ].join("\n\n");
     return res.json({
       scene,
       title,
       description: `SCENE ${scene}: ${title}\n\n${prompt}\n\nCanon-aware direction:\n${canonLines || "No matching canon was found in Walrus Memory. Do not invent character history."}`,
+      imagePrompt,
       context,
       source: "Walrus Memory",
     });

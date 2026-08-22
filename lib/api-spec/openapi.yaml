@@ -243,11 +243,12 @@ components:
         source: { type: string }
     SceneResult:
       type: object
-      required: [scene, title, description, context, source]
+      required: [scene, title, description, imagePrompt, context, source]
       properties:
         scene: { type: number }
         title: { type: string }
         description: { type: string }
+        imagePrompt: { type: string }
         context:
           type: array
           items: { $ref: "#/components/schemas/MemoryHit" }
