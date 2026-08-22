@@ -14,11 +14,20 @@ import {
   statusSnapshot,
 } from "../memwal/service";
 import { getMemWalConfig } from "../memwal/client";
+import { GoogleGenAI } from "@google/genai";
 
 const router: IRouter = Router();
 
 function safeError(error: unknown) {
   return error instanceof Error ? error.message : "Unknown MemWal error";
+}
+
+function geminiError(error: unknown) {
+  const message = error instanceof Error ? error.message : String(error);
+  if (/quota|resource_exhausted|rate.?limit|429/i.test(message)) {
+    return "Gemini image generation is unavailable because this API account has no image quota. Check the Gemini API plan and billing, then try again.";
+  }
+  return message || "Gemini could not generate an image.";
 }
 
 function partitionCanon(hits: Awaited<ReturnType<typeof recall>>) {
@@ -115,6 +124,32 @@ router.post("/scenes/generate", async (req, res) => {
     });
   } catch (error) {
     return res.status(503).json({ error: safeError(error) });
+  }
+});
+
+router.post("/scenes/image", async (req, res) => {
+  const imagePrompt = typeof req.body?.imagePrompt === "string" ? req.body.imagePrompt.trim() : "";
+  if (!imagePrompt) return res.status(400).json({ error: "imagePrompt is required" });
+  const apiKey = process.env.GEMINI_API_KEY;
+  if (!apiKey) return res.status(503).json({ error: "Gemini image generation is not configured." });
+  try {
+    const ai = new GoogleGenAI({ apiKey });
+    const response = await ai.models.generateContent({
+      model: "gemini-2.5-flash-image",
+      contents: imagePrompt,
+      config: { responseModalities: ["IMAGE"] },
+    });
+    const part = response.candidates?.[0]?.content?.parts?.find((candidate) => candidate.inlineData?.data);
+    if (!part?.inlineData?.data) {
+      return res.status(502).json({ error: "Gemini returned no image for this prompt." });
+    }
+    return res.json({
+      imageData: part.inlineData.data,
+      mimeType: part.inlineData.mimeType || "image/png",
+      source: "Gemini",
+    });
+  } catch (error) {
+    return res.status(502).json({ error: geminiError(error) });
   }
 });
 

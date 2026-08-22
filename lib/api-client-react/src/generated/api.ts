@@ -29,6 +29,8 @@ import type {
   MemoryOperation,
   RecallInput,
   RecallResult,
+  SceneImageInput,
+  SceneImageResult,
   SceneInput,
   SceneResult,
   StateUpdateInput
@@ -498,6 +500,77 @@ export const useGenerateScene = <TError = ErrorType<unknown>,
         TContext
       > => {
       return useMutation(getGenerateSceneMutationOptions(options));
+    }
+
+export const getGenerateSceneImageUrl = () => {
+
+
+
+
+  return `/api/scenes/image`
+}
+
+/**
+ * @summary Generate a scene image from a canon-aware prompt
+ */
+export const generateSceneImage = async (sceneImageInput: SceneImageInput, options?: Parameters<typeof customFetch>[1]): Promise<SceneImageResult> => {
+
+  return customFetch<SceneImageResult>(getGenerateSceneImageUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(sceneImageInput)
+  }
+);}
+
+
+
+
+
+export const getGenerateSceneImageMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof generateSceneImage>>, TError,{data: BodyType<SceneImageInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof generateSceneImage>>, TError,{data: BodyType<SceneImageInput>}, TContext> => {
+
+const mutationKey = ['generateSceneImage'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof generateSceneImage>>, {data: BodyType<SceneImageInput>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  generateSceneImage(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type GenerateSceneImageMutationResult = NonNullable<Awaited<ReturnType<typeof generateSceneImage>>>
+    export type GenerateSceneImageMutationBody = BodyType<SceneImageInput>
+    export type GenerateSceneImageMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Generate a scene image from a canon-aware prompt
+ */
+export const useGenerateSceneImage = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof generateSceneImage>>, TError,{data: BodyType<SceneImageInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof generateSceneImage>>,
+        TError,
+        {data: BodyType<SceneImageInput>},
+        TContext
+      > => {
+      return useMutation(getGenerateSceneImageMutationOptions(options));
     }
 
 export const getCheckContinuityUrl = () => {

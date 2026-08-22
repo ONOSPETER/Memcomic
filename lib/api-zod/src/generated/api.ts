@@ -149,6 +149,23 @@ export const GenerateSceneResponse = zod.object({
 
 
 /**
+ * @summary Generate a scene image from a canon-aware prompt
+ */
+
+
+
+export const GenerateSceneImageBody = zod.object({
+  "imagePrompt": zod.string().min(1)
+})
+
+export const GenerateSceneImageResponse = zod.object({
+  "imageData": zod.string(),
+  "mimeType": zod.string(),
+  "source": zod.string()
+})
+
+
+/**
  * @summary Compare a scene against recalled canon
  */
 

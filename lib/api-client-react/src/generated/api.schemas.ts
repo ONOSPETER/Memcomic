@@ -101,6 +101,17 @@ export interface SceneResult {
   source: string;
 }
 
+export interface SceneImageInput {
+  /** @minLength 1 */
+  imagePrompt: string;
+}
+
+export interface SceneImageResult {
+  imageData: string;
+  mimeType: string;
+  source: string;
+}
+
 export interface ContinuityIssue {
   kind: string;
   severity: string;

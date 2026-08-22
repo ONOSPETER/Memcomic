@@ -116,6 +116,24 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/SceneResult"
+  /scenes/image:
+    post:
+      operationId: generateSceneImage
+      tags: [scenes]
+      summary: Generate a scene image from a canon-aware prompt
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SceneImageInput"
+      responses:
+        "200":
+          description: Generated scene image
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SceneImageResult"
   /continuity/check:
     post:
       operationId: checkContinuity
@@ -252,6 +270,18 @@ components:
         context:
           type: array
           items: { $ref: "#/components/schemas/MemoryHit" }
+        source: { type: string }
+    SceneImageInput:
+      type: object
+      required: [imagePrompt]
+      properties:
+        imagePrompt: { type: string, minLength: 1 }
+    SceneImageResult:
+      type: object
+      required: [imageData, mimeType, source]
+      properties:
+        imageData: { type: string }
+        mimeType: { type: string }
         source: { type: string }
     ContinuityIssue:
       type: object
